@@ -212,6 +212,7 @@
     "OUT ": { text: "OUT", bg: "purple", fg: "#fff" },
     // Queens of Comedy / Reinas de la Comedia (All Stars 2): la pareja activa que gana el reto y la eliminada que gana el lip sync por su vida y vuelve.
     "QOCWIN": { text: "WIN", bg: "darkblue", fg: "white", bold: true },
+    "QOCLOSS": { text: "OUT", bg: "#228b22", fg: "#fff", bold: true },
     "RTRNWIN": { text: "WIN\n+\nRTRN", bg: "#299eb9", fg: "#000", bold: true },
     "QUIT ": { text: "QUIT", bg: "#C86666" },
     "ADV": { bg: "#90ee90" },
@@ -850,7 +851,7 @@ this.plan = this.makePlan();
       top2.sort((a, b) => b.lipsyncScore - a.lipsyncScore);
       const d = this.newScreen("Reinas, he tomado mi decisión...", "Continuar");
       const gone = [];
-      if (top2[0].lipsyncScore === top2[1].lipsyncScore && top2[0].lipsyncScore > 6 && top2[1].lipsyncScore > 6 && this.current.length > 5) {
+      if (((top2[0].lipsyncScore === top2[1].lipsyncScore && top2[0].lipsyncScore > 6) || (top2[1].lipsyncScore > 5 && rnd(0, 100) <= 40)) && this.current.length > 5) {
         this.addSong(top2, [], song);
         this.logLipstick(top2, true, true);
         d.q(top2.map((a) => a.name), "darkblue", "¡Condragulations, sois las dos ganadoras, baby!");
@@ -864,7 +865,7 @@ this.plan = this.makePlan();
         d.q([top2[0].name], "royalblue", `${top2[0].name}, ¡eres una ganadora, baby!`);
         top2[0].favoritism += 5; top2[0].ppe += 5; top2[0].episodesOn++;
         this.setCell(top2[0], col, "RTRNWIN");
-        this.setCell(top2[1], col, "OUT"); top2[1].ppe += 5;
+        this.setCell(top2[1], col, "QOCLOSS"); top2[1].ppe += 5;
         d.q([top2[1].name], "red", `${top2[1].name}, sashay away.`);
         gone.push(top2[0].lipstick);
         this.bringBack(top2[0], false);
@@ -4727,6 +4728,7 @@ this.plan = this.makePlan();
         ["+ADV", "La concursante pasó a la siguiente ronda del torneo."],
         ["+ELIM", "La concursante fue eliminada del torneo por la puntuación."],
         ["RTRN+", "La concursante había sido eliminada, pero volvió como comodín (RTRN+resultado)."],
+        ["QOCLOSS", "La concursante eliminada hizo el lip sync por su vida para volver a la competición, pero lo perdió."],
         ["OUT", this.qocUsed ? "La concursante eliminada no ganó la reentrada en la competición." : "La concursante fue candidata a comodín, pero no la eligieron para volver."],
         ["MISS CON", "La concursante fue Miss Simpatía."],
         ["GUEST", "La concursante fue invitada en la final."],
