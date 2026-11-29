@@ -210,6 +210,9 @@
     "BDNK": { text: "BDNK", bg: "hotpink", border: "3px solid #FFD700" },
     "GBEAV": { text: "LOW", bg: "pink", border: "3px solid #FFD700" },
     "OUT ": { text: "OUT", bg: "purple", fg: "#fff" },
+    // Queens of Comedy / Reinas de la Comedia (All Stars 2): la pareja activa que gana el reto y la eliminada que gana el lip sync por su vida y vuelve.
+    "QOCWIN": { text: "WIN", bg: "darkblue", fg: "white", bold: true },
+    "RTRNWIN": { text: "WIN\n+\nRTRN", bg: "#299eb9", fg: "#000", bold: true },
     "QUIT ": { text: "QUIT", bg: "#C86666" },
     "ADV": { bg: "#90ee90" },
     "SAFE ": { text: "SAFE", bg: "palegreen", fg: "#000" },
@@ -308,6 +311,7 @@
       Object.keys(READS.byQueen || {}).forEach((k) => { this.reads.byQueen[k] = READS.byQueen[k].slice(); });
       this.alots = [];   // lip syncs de la temporada: { episode, winner, loser, song }
       this.blots = [];   // lip syncs memorables
+      this.lipLog = [];  // pintalabios elegidos por el Top 2 (Lipsync For Your Legacy y Queens of Comedy)
       // relaciones numéricas simétricas
       this.queens.forEach((a) => this.queens.forEach((b) => {
         if (a !== b) a.sisters.set(b, relNumeric(a.name, b.name));
@@ -772,7 +776,8 @@ this.plan = this.makePlan();
       q.pairs.sort((a, b) => a.score - b.score);
       cast.sort((a, b) => a.performanceScore - b.performanceScore);
       this.flag.isDesign = true;
-      this.episodeChallenges.push(q.reinas ? "Reinas de la Comedia" : "Queens of Comedy");
+      this.episodeChallenges.push(q.reinas ? "Reinas de la Comedia" : "Stand Up");
+      this.qocUsed = true;
     }
 
     qocJudging() {
@@ -795,8 +800,8 @@ this.plan = this.makePlan();
       if (q.reinas) {
         const w = pairs[0], h = pairs[1];
         s.q([w.A.name, w.B.name], "aquamarine", `${w.A.name}, ${w.B.name}. Sois las ganadoras del reto de hoy.`);
-        this.setCell(w.A, col, "RTRN+WIN"); w.A.favoritism += 5; w.A.ppe += 5; w.A.episodesOn++;
-        this.setCell(w.B, col, " WIN"); w.B.favoritism += 5; w.B.ppe += 5;
+        this.setCell(w.A, col, "RTRNWIN"); w.A.favoritism += 5; w.A.ppe += 5; w.A.episodesOn++;
+        this.setCell(w.B, col, "QOCWIN"); w.B.favoritism += 5; w.B.ppe += 5;
         s.q([w.A.name], "#299eb9", `${w.A.name}, vuelves a la competición.`);
         this.bringBack(w.A, false);
         s.q([h.B.name], "lightblue", `${h.B.name}, buen trabajo esta semana, estás a salvo.`);
@@ -806,7 +811,7 @@ this.plan = this.makePlan();
       } else {
         const t = [pairs[0], pairs[1]];
         s.q(t.flatMap((p) => [p.A.name, p.B.name]), "aquamarine", `${t[0].A.name}, ${t[0].B.name}, ${t[1].A.name} y ${t[1].B.name}. Sois las All Stars top de la semana.`);
-        t.forEach((p) => { this.setCell(p.B, col, "  WIN"); p.B.favoritism += 5; p.B.ppe += 5; topBs.push(p.B); });
+        t.forEach((p) => { this.setCell(p.B, col, "QOCWIN"); p.B.favoritism += 5; p.B.ppe += 5; topBs.push(p.B); });
       }
       const bottomCount = q.reinas ? 3 : 2;
       const midStart = q.reinas ? 2 : 2;
@@ -847,16 +852,18 @@ this.plan = this.makePlan();
       const gone = [];
       if (top2[0].lipsyncScore === top2[1].lipsyncScore && top2[0].lipsyncScore > 6 && top2[1].lipsyncScore > 6 && this.current.length > 5) {
         this.addSong(top2, [], song);
+        this.logLipstick(top2, true, true);
         d.q(top2.map((a) => a.name), "darkblue", "¡Condragulations, sois las dos ganadoras, baby!");
-        top2.forEach((a) => { a.favoritism += 5; a.ppe += 5; a.episodesOn++; this.setCell(a, col, "RTRN+WIN"); });
+        top2.forEach((a) => { a.favoritism += 5; a.ppe += 5; a.episodesOn++; this.setCell(a, col, "RTRNWIN"); });
         if (top2[0].lipstick === top2[1].lipstick) gone.push(top2[0].lipstick);
         else { top2[0].lipstick.rankP = "tie1"; top2[1].lipstick.rankP = "tie2"; gone.push(top2[0].lipstick, top2[1].lipstick); }
         top2.forEach((a) => this.bringBack(a, false));
       } else {
         this.addSong([top2[0]], [top2[1]], song);
+        this.logLipstick(top2, false, true);
         d.q([top2[0].name], "royalblue", `${top2[0].name}, ¡eres una ganadora, baby!`);
         top2[0].favoritism += 5; top2[0].ppe += 5; top2[0].episodesOn++;
-        this.setCell(top2[0], col, "RTRN+WIN");
+        this.setCell(top2[0], col, "RTRNWIN");
         this.setCell(top2[1], col, "OUT"); top2[1].ppe += 5;
         d.q([top2[1].name], "red", `${top2[1].name}, sashay away.`);
         gone.push(top2[0].lipstick);
@@ -3874,6 +3881,7 @@ this.plan = this.makePlan();
         this.addSong(two, [], song);
         r.q(two.map((q) => q.name), "darkblue", "Condragulations, ¡sois las dos ganadoras, baby!");
         two.forEach((q) => { q.favoritism += 5; q.ppe += 5; q.addTR(" WIN"); });
+        this.logLipstick(two, true);
         if (two[0].lipstick === two[1].lipstick) {
           r.q([two[0].lipstick.name], "red", `${two[0].lipstick.name}, siempre serás una All Star, ahora... sashay away...`);
           this.exitLine(r, two[0].lipstick);
@@ -3888,6 +3896,7 @@ this.plan = this.makePlan();
         }
       } else {
         this.addSong([two[0]], [two[1]], song);
+        this.logLipstick(two, false);
         two[0].favoritism += 5; two[0].ppe += 5; two[0].addTR("WIN");
         r.q([two[0].name], "royalblue", `${two[0].name}, ¡eres una ganadora, baby!`);
         two[1].addTR("WIN "); two[1].favoritism += 4; two[1].ppe += 5;
@@ -4705,6 +4714,8 @@ this.plan = this.makePlan();
         ["LOST 1ST ROUND", "La concursante perdió la primera ronda del Lip Sync For The Crown."],
         ["WIN", "La concursante ganó el reto (o el lip sync por su legado)."],
         [" WIN", "La concursante ganó el reto junto a otra reina (doble victoria)."],
+        ["QOCWIN", "La concursante ganó el reto junto a las eliminadas, pero no hizo el lip sync por su vida."],
+        ["RTRNWIN", "La concursante eliminada estuvo en el Top 2 y ganó el lip sync por su vida. Volvió a la competición y consiguió el poder de eliminar a otra concursante."],
         ["WIN ", "La concursante ganó el reto, pero perdió el lip sync por su legado."],
         ["TOP2", "La concursante estuvo en el Top 2 sin ganar."],
         ["HIGH", "La concursante estuvo arriba, pero no ganó el reto."],
@@ -4716,7 +4727,7 @@ this.plan = this.makePlan();
         ["+ADV", "La concursante pasó a la siguiente ronda del torneo."],
         ["+ELIM", "La concursante fue eliminada del torneo por la puntuación."],
         ["RTRN+", "La concursante había sido eliminada, pero volvió como comodín (RTRN+resultado)."],
-        ["OUT", "La concursante fue candidata a comodín, pero no la eligieron para volver."],
+        ["OUT", this.qocUsed ? "La concursante eliminada no ganó la reentrada en la competición." : "La concursante fue candidata a comodín, pero no la eligieron para volver."],
         ["MISS CON", "La concursante fue Miss Simpatía."],
         ["GUEST", "La concursante fue invitada en la final."],
       ];
@@ -6608,10 +6619,32 @@ this.allianceTick(s);
       this.episodeChallenges.push("Finale");
     }
 
+    // Registro de los pintalabios elegidos por el Top 2 (para la tabla «Top 2 Lipstick Choices» de la wiki).
+    logLipstick(two, double, ret = false) {
+      this.lipLog.push({ ep: this.episode, double, ret, w: two[0], wc: two[0].lipstick, l: two[1], lc: two[1].lipstick });
+    }
+
+    lipstickBlock() {
+      const rows = this.lipLog.map((r) => {
+        const win = r.ret ? "#299eb9" : "royalblue";
+        const cell = (text, bg) => ({ text, bg, fg: bg ? (r.ret ? "#000" : "#fff") : undefined, bold: !!bg });
+        if (r.double) {
+          return [{ text: String(r.ep) }, cell(`${r.w.name} y ${r.l.name}`, win),
+            { text: r.wc === r.lc ? r.wc.name : `${r.wc.name} y ${r.lc.name}` }, { text: "—" }, { text: "—" }];
+        }
+        return [{ text: String(r.ep) }, cell(r.w.name, win), { text: r.wc.name }, { text: r.l.name }, { text: r.lc.name }];
+      });
+      return { t: "table", title: "Pintalabios elegidos por el Top 2", head: ["Episodio", "Ganadora", "Elección", "Perdedora", "Elección"], rows };
+    }
+
     finalScreens() {
       const s = this.newScreen("Progreso de las concursantes", "Volver a simular");
       s.add(this.trData(true));
       s.add(this.legendBlock());
+      if (this.lipLog.length) {
+        s.add(this.lipstickBlock());
+        if (this.lipLog.some((r) => r.ret)) s.add({ t: "legend", items: [{ color: "#299eb9", text: "La concursante ganó el lip sync por su vida, volvió a la competición y consiguió el poder de eliminar a otra concursante." }] });
+      }
       if (this.opts.tournament || this.opts.winners) s.add(this.mvqBlock());
       s.add({ t: "lipsyncs", alots: this.alots, blots: this.blots });
       this.finalScreen = s;

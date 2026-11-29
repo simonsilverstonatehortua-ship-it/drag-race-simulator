@@ -731,3 +731,11 @@ Una reina eliminada puede ganar **varios títulos a la vez** (Miss Simpatía, Mi
 - **Doble shantay y doble sashay** (en los dos formatos por equipos): si los dos lip syncs de abajo brillan se quedan los cuatro participantes; si los dos fracasan se van los cuatro (solo si quedan equipos suficientes para la final).
 - **Final impar** (Top 3, Top 5...; en los dos formatos): cuando queda una reina más que las de la final, el equipo del bottom hace lip sync entre sus dos integrantes, la perdedora se va, las parejas se disuelven y se juega la final elegida con reinas individuales.
 - **Golden Beaver** (solo parejas rotativas): el equipo ganador salva a una de las cuatro reinas del bottom; de las otras tres, una se salva en el lip sync y dos se van (cada reina por su cuenta).
+
+## Queens of Comedy / Reinas de la Comedia (copiado de All Stars 2)
+
+Copiado de la sección «Contestants» de la wiki de All Stars 2:
+
+- **Casillas**: la pareja activa que gana el reto lleva un `WIN` azul oscuro (ganó junto a las eliminadas, sin hacer el lip sync por su vida); la eliminada que gana el lip sync por su vida lleva `WIN + RTRN` en `#299eb9`; las eliminadas que no vuelven llevan `OUT` morado. La columna del reto se llama «Stand Up» y el puesto de la que vuelve se muestra como «5º (Orig. 6º)».
+- **Leyenda**: añade las líneas de esos colores con el texto de la wiki.
+- **Pintalabios elegidos por el Top 2**: tabla nueva bajo la leyenda (Episodio / Ganadora / Elección / Perdedora / Elección), disponible también con Lipsync For Your Legacy.

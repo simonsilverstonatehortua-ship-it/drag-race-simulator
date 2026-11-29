@@ -1352,6 +1352,25 @@ function refLegend(block) {
   return box;
 }
 
+// Tabla sencilla (p. ej. los pintalabios elegidos por el Top 2): cabecera y filas con celdas {text, bg, fg, bold}.
+function refTable(block) {
+  const outer = el("div", { class: "rmvq-wrap" });
+  if (block.title) outer.appendChild(el("h3", { class: "group-title", text: block.title }));
+  const scroll = el("div", { class: "rmvq-scroll" });
+  const table = el("table", { class: "rmvq" });
+  const head = el("tr");
+  block.head.forEach((h) => head.appendChild(el("th", { text: h })));
+  table.appendChild(head);
+  block.rows.forEach((r) => {
+    const tr = el("tr");
+    r.forEach((c) => tr.appendChild(el("td", { text: c.text, style: (c.bg ? `background:${c.bg};` : "") + (c.fg ? `color:${c.fg};` : "") + (c.bold ? "font-weight:700;" : "") })));
+    table.appendChild(tr);
+  });
+  scroll.appendChild(table);
+  outer.appendChild(scroll);
+  return outer;
+}
+
 // Tabla de puntos MVQ / estrellas: un cuadro por grupo (cabecera del color del grupo) y separadores negros.
 function refMvq(block) {
   const outer = el("div", { class: "rmvq-wrap" });
@@ -1410,6 +1429,7 @@ function renderRefBlocks(blocks) {
     else if (b.t === "cards") wrap.appendChild(refCards(b));
     else if (b.t === "legend") wrap.appendChild(refLegend(b));
     else if (b.t === "mvq") wrap.appendChild(refMvq(b));
+    else if (b.t === "table") wrap.appendChild(refTable(b));
     else if (b.t === "reveal") {
       const d = el("details", { class: "rel-overview" });
       d.appendChild(el("summary", { text: b.label }));
