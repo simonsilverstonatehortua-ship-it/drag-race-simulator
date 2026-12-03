@@ -3966,18 +3966,18 @@ this.plan = this.makePlan();
     }
 
     // ======================================================================================
-    // FORMATO FATAL SELECTION: las reinas del bottom eligen pintalabios; la ganadora elige a quién enfrenta a una
-    // asesina del lip sync. Si la elegida gana, se va la reina de su pintalabios; si gana la asesina, se va la elegida.
+    // FORMATO FATAL SELECTION: las reinas del bottom eligen pintalabios; la ganadora elige a una reina del bottom y hace lip sync contra ella.
+    // Si la elegida gana, se va la reina de su pintalabios; si gana la ganadora, se va la elegida.
     // ======================================================================================
     fatalJudging() {
-      const assassin = this.pickAssassin();
-      if (!assassin) return false;
+      let assassin = null;
+
       const top = this.topQueens, bottom = this.bottomQueens;
       const s = this.newScreen("Fatal Selection", "Continuar");
       s.b("Chicas, he tomado algunas decisiones...");
       top.forEach((q) => this.rigAdj(q));
       top.sort((a, b) => a.performanceScore - b.performanceScore);
-      const winner = top.shift();
+      const winner = top.shift(); assassin = winner;
       winner.addTR("WIN"); winner.favoritism += 5; winner.ppe += 5;
       s.q([winner.name], "royalblue", `${winner.name}, condragulations, ¡eres la ganadora del reto de esta semana!`);
       if (top.length) {
@@ -4003,20 +4003,20 @@ this.plan = this.makePlan();
       // la asesina y la elegida de la ganadora
       const chosen = this.worstSister(winner, bottom);
       const a = this.newScreen("¡Pero espera, hay más!", "Continuar");
-      a.b("Es la hora de presentar a la ASESINA del lip sync de esta semana... ¡¡¡QUE SE REVELE!!!");
-      a.q([assassin.name], "royalblue", `La asesina del lip sync de esta semana es... ¡${assassin.name}!`);
+      a.b("Esta semana no hay asesina del lip sync: la rival será la propia ganadora del reto...");
+      a.q([winner.name], "royalblue", `${winner.name}, como ganadora del reto, harás lip sync contra la reina que elijas.`);
       a.hr();
-      a.q([winner.name], "cyan", `${winner.name}, como ganadora del reto de esta semana, debes elegir a una reina del bottom para que se enfrente a la asesina por su VIDA.`);
-      a.p("Si la asesina gana el lip sync, la reina elegida será eliminada. Pero si gana la reina elegida, la reina cuyo nombre lleve escrito en su pintalabios será... ELIMINADA.");
+      a.q([winner.name], "cyan", `${winner.name}, como ganadora del reto de esta semana, debes elegir a una reina del bottom para hacer lip sync contra ella por su VIDA.`);
+      a.p("Si ganas tú el lip sync, la reina elegida será eliminada. Pero si gana la reina elegida, la reina cuyo nombre lleve escrito en su pintalabios será... ELIMINADA.");
       a.reveal("Revelar la elección", [
         { t: "hr" },
-        { t: "q", names: [chosen.name], color: "tomato", text: `${winner.name} ha elegido a ${chosen.name} para enfrentarse a la asesina del lip sync.` },
+        { t: "q", names: [chosen.name], color: "tomato", text: `${winner.name} ha elegido a ${chosen.name} para hacer lip sync contra ella.` },
       ]);
 
       // lip sync
       const two = [chosen, assassin];
       const e = this.newScreen("Es la hora de la revelación...", "Ver el resultado");
-      e.q(two.map((q) => q.name), "tomato", `${chosen.name}, te han elegido para hacer lip sync por tu vida contra la asesina de esta semana...`);
+      e.q(two.map((q) => q.name), "tomato", `${chosen.name}, te han elegido para hacer lip sync por tu vida contra la ganadora del reto, ${winner.name}...`);
       e.p("Poneos frente a mí.");
       e.p("Ha llegado la hora... ¡de que hagáis lip sync por vuestra VIDA! Buena suerte, y no la caguéis.");
       two.forEach((q) => q.getASLipsync());
@@ -4034,7 +4034,7 @@ this.plan = this.makePlan();
         survived = true;
         this.addSong([chosen], [assassin], song);
         r.q([chosen.name], "green", `${chosen.name}, shantay, te quedas. ¡Has luchado con éxito por tu vida!`);
-        r.q([assassin.name], "royalblue", `${assassin.name}, gracias por tu maravilloso tiempo.`);
+        r.q([winner.name], "royalblue", `${winner.name}, has perdido el lip sync, pero sigues en la competición.`);
         chosen.favoritism += 3; chosen.ppe += 1;
         const remaining = bottom.filter((q) => q !== chosen);
         gone = remaining.includes(chosen.lipstick) ? chosen.lipstick : pick(remaining);
@@ -4043,7 +4043,7 @@ this.plan = this.makePlan();
         r.q([gone.name], "red", `${chosen.name} ha elegido a ${gone.name} para ser eliminada.`);
       } else {
         this.addSong([assassin], [chosen], song);
-        r.q([assassin.name], "royalblue", `${assassin.name}, ¡eres una ganadora, baby!`);
+        r.q([assassin.name], "royalblue", `${winner.name}, ¡has ganado el lip sync, baby!`);
         r.hr();
         r.p("Eso significa...");
         r.q([chosen.name], "red", `${chosen.name}, siempre serás una All Star... ahora, sashay away...`);

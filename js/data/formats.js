@@ -100,7 +100,7 @@ const DEFAULT_FORMATS = [
   { id: "SEASON_SPLIT", group: "season", label: "Split Format", custom: false,
     description: "Tres estrenos con un tercio del reparto cada uno y después dos rondas de grupos A y B que juegan por separado, antes de que sigan todas juntas." },
   { id: "SEASON_FATAL", group: "season", label: "Fatal Selection", custom: false,
-    description: "Las reinas del bottom eligen pintalabios; la ganadora elige a quién enfrenta a la asesina del lip sync por su vida." },
+    description: "Las reinas del bottom eligen pintalabios; la ganadora del reto elige a una reina del bottom y hace lip sync contra ella: si gana la ganadora se va la elegida, si gana la elegida se va la reina de su pintalabios." },
   { id: "SEASON_LFTW", group: "season", label: "Lipsync for the win", custom: false,
     description: "Como el estreno UK3 pero todas las semanas: un Top 2 hace lip sync por la victoria y un Bottom 2 (o 3) por su vida. Puede haber Top 3, doble victoria, tres en el bottom, doble shantay o doble eliminación." },
   { id: "SEASON_TOURNAMENT", group: "season", label: "Tournament of All Stars (grupos a medida)", custom: false,
