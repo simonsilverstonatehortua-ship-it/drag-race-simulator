@@ -72,7 +72,7 @@ const DEFAULT_FORMATS = [
   { id: "RETURN_LALAPARUZA", group: "return", label: "LaLaParUza", custom: false,
     description: "Lip sync grupal entre eliminadas; la ganadora regresa." },
   { id: "RETURN_SMACKDOWN", group: "return", label: "Lip Sync Smackdown", custom: false,
-    description: "Serie de lip syncs de eliminación entre eliminadas; la superviviente regresa." },
+    description: "Estilo All Stars 6 (Rudemption Smackdown): las eliminadas hacen lip sync en cadena (la más antigua contra la siguiente) y la superviviente regresa. Cada ronda queda en el track record (WIN/LOSS/SOLO/QUIT) y las casillas finales indican la ronda y la marca (victorias/lip syncs)." },
 
   // --- Formato de temporada ---
   { id: "SEASON_REGULAR", group: "season", label: "Regular", custom: false,

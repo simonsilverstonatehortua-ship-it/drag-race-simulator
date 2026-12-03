@@ -739,3 +739,7 @@ Copiado de la sección «Contestants» de la wiki de All Stars 2:
 - **Casillas**: la pareja activa que gana el reto lleva un `WIN` azul oscuro (ganó junto a las eliminadas, sin hacer el lip sync por su vida); la eliminada que gana el lip sync por su vida lleva `WIN + RTRN` en `#299eb9`; las eliminadas que no vuelven llevan `OUT` morado. La columna del reto se llama «Stand Up» y el puesto de la que vuelve se muestra como «5º (Orig. 6º)».
 - **Leyenda**: añade las líneas de esos colores con el texto de la wiki.
 - **Pintalabios elegidos por el Top 2**: tabla nueva bajo la leyenda (Episodio / Ganadora / Elección / Perdedora / Elección), disponible también con Lipsync For Your Legacy.
+
+## Lipsync Smackdown (copiado de All Stars 6)
+
+El regreso *Lip-Sync Smackdown* sigue la sección «Contestants» de All Stars 6: cada ronda aparece en el track record en el capítulo siguiente a la eliminación de la retadora (`WIN` para la ganadora, `LOSS` para la perdedora, `SOLO` si la retadora rechaza y la campeona avanza sola, `QUIT` para la que se retira) y las reinas que siguen reciben `RUN`. La columna del Smackdown termina con la casilla final de cada eliminada: `RTRN RONDA FINAL (w/t)` si vuelve u `OUT RONDA n (w/t)` si cae en esa ronda, donde `w/t` son victorias / lip syncs disputados. La leyenda del track record explica solo los resultados que han salido. El *Hellbound Showdown* mantiene su formato anterior.
