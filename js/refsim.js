@@ -215,6 +215,7 @@
     "QOCLOSS": { text: "OUT", bg: "#228b22", fg: "#fff", bold: true },
     "RTRNWIN": { text: "WIN\n+\nRTRN", bg: "#299eb9", fg: "#000", bold: true },
     "QUIT ": { text: "QUIT", bg: "#C86666" },
+    "SOLO": { text: "SOLO", bg: "lightgreen", fg: "#000", bold: true },
     "ADV": { bg: "#90ee90" },
     "SAFE ": { text: "SAFE", bg: "palegreen", fg: "#000" },
     " ELIM": { text: "ELIM\n(falsa)", bg: "orange", bold: true },
@@ -1121,6 +1122,21 @@ this.plan = this.makePlan();
       const eliminated = this.eliminated.slice();
       this.current.forEach((q) => this.setCell(q, colA, "RUN "));
       eliminated.forEach((q) => this.setCell(q, colA, q.trackRecord[colA] === undefined ? "" : q.trackRecord[colA]));
+      // Como en la wiki (All Stars 6): cada ronda cae en el capítulo siguiente a la eliminación de la retadora (la última, en
+      // la columna del smackdown) y las casillas finales llevan la ronda en la que cayó la reina y su marca (victorias/lip syncs).
+      const rec = new Map();
+      const lostRound = new Map();
+      const bump = (q, won) => { const x = rec.get(q) || { w: 0, t: 0 }; x.t++; if (won) x.w++; rec.set(q, x); };
+      const elimCol = (q) => q.trackRecord.findIndex((c) => typeof c === "string" && /ELIM/.test(c) && c !== " ELIM");
+      const place = (challenger, entries, isFinal) => {
+        if (hell) { if (!isFinal) entries.forEach(([q, v]) => this.setCell(q, colA, v)); return; }
+        if (isFinal) { entries.forEach(([q, v]) => { if (v === "QUIT " || v === "SOLO") this.setCell(q, colA, v); }); return; }
+        const e = elimCol(challenger);
+        let c = e < 0 ? colA - 1 : e + 1;
+        while (c < colA && entries.some(([q]) => q.trackRecord[c] !== undefined && q.trackRecord[c] !== "")) c++;
+        if (c >= colA) return;
+        entries.forEach(([q, v]) => this.setCell(q, c, v));
+      };
       let champ = smack[0];
       const rest = smack.slice(1);
       let finalists = [champ];
@@ -1139,8 +1155,15 @@ this.plan = this.makePlan();
           this.flag.disqOrDept = true;
           r.p(T.decline(champ.name, challengers[0].name));
           r.q([champ.name], "lightgreen", T.adv(champ.name));
-          if (rnd(0, 1000) >= 950) { r.q([champ.name], "lightgreen", T.solo(champ.name)); if (!isFinal) this.setCell(champ, colA, "SOLO"); } else if (!isFinal) this.setCell(champ, colA, "ADV");
-          this.setCell(challengers[0], colA, "QUIT ");
+          if (hell) {
+            if (rnd(0, 1000) >= 950) { r.q([champ.name], "lightgreen", T.solo(champ.name)); if (!isFinal) this.setCell(champ, colA, "SOLO"); } else if (!isFinal) this.setCell(champ, colA, "ADV");
+            this.setCell(challengers[0], colA, "QUIT ");
+          } else {
+            // la retadora no participa: la campeona hace lip sync en solitario y avanza (cuenta como victoria)
+            r.q([champ.name], "lightgreen", T.solo(champ.name));
+            bump(champ, true);
+            place(challengers[0], [[champ, "SOLO"], [challengers[0], "QUIT "]], isFinal);
+          }
           challengers[0].queenDisqOrDept = true;
           if (isFinal) finalists = [champ];
           continue;
@@ -1154,12 +1177,17 @@ this.plan = this.makePlan();
           r.q([group[0].name, group[1].name], "darkblue", T.both);
           double = true;
           finalists = [group[0], group[1]];
+          group.forEach((q) => bump(q, true));
         } else {
           this.addSong([group[0]], group.slice(1), song);
           r.q([group[0].name], "royalblue", T.win(group[0].name));
+          bump(group[0], true);
+          group.slice(1).forEach((q) => { bump(q, false); lostRound.set(q, isFinal ? "FINAL" : duel); });
           if (!isFinal) {
-            this.setCell(group[0], colA, " WIN ");
-            group.slice(1).forEach((q) => this.setCell(q, colA, "LOSS"));
+            if (hell) {
+              this.setCell(group[0], colA, " WIN ");
+              group.slice(1).forEach((q) => this.setCell(q, colA, "LOSS"));
+            } else place(challengers[0], [[group[0], " WIN "], ...group.slice(1).map((q) => [q, "LOSS"])], false);
           }
           group.slice(1).forEach((q) => { r.q([q.name], "#FF9E9E", T.lose(q.name)); if (!hell) this.exitLine(r, q); });
           champ = group[0];
@@ -1167,9 +1195,18 @@ this.plan = this.makePlan();
         }
       }
       // segunda columna: quién vuelve y quién se queda fuera
-      const colB = this.extraColumn("Regreso", false);
-      this.current.forEach((q) => this.setCell(q, colB, ""));
-      eliminated.forEach((q) => this.setCell(q, colB, finalists.includes(q) ? "RTRN " : (hell ? "" : "OUT ")));
+      if (hell) {
+        const colB = this.extraColumn("Regreso", false);
+        this.current.forEach((q) => this.setCell(q, colB, ""));
+        eliminated.forEach((q) => this.setCell(q, colB, finalists.includes(q) ? "RTRN " : ""));
+      } else {
+        // la misma columna del smackdown resume el final de cada eliminada: vuelve (RTRN) o se queda fuera (OUT) con su ronda y marca
+        eliminated.forEach((q) => {
+          if (q.queenDisqOrDept) return;
+          const x = rec.get(q) || { w: 0, t: 0 };
+          this.setCell(q, colA, finalists.includes(q) ? `SM:RTRN:FINAL:${x.w}/${x.t}` : `SM:OUT:${lostRound.get(q) || "FINAL"}:${x.w}/${x.t}`);
+        });
+      }
       const f = this.newScreen(hell ? "¡Las monstruos regresan!" : "¡Vuelven a la competición!", "Continuar");
       finalists.forEach((q) => { this.bringBack(q, false); f.q([q.name], "orange", `¡${q.name} vuelve a la competición!`); });
       this.trackRecordScreen(false);
@@ -4730,6 +4767,13 @@ this.plan = this.makePlan();
         ["RTRN+", "La concursante había sido eliminada, pero volvió como comodín (RTRN+resultado)."],
         ["QOCLOSS", "La concursante eliminada hizo el lip sync por su vida para volver a la competición, pero lo perdió."],
         ["OUT", this.qocUsed ? "La concursante eliminada no ganó la reentrada en la competición." : "La concursante fue candidata a comodín, pero no la eligieron para volver."],
+        [" WIN ", "La concursante eliminada ganó el lip sync de una ronda del Smackdown."],
+        ["LOSS", "La concursante eliminada perdió el lip sync de una ronda del Smackdown."],
+        ["SOLO", "La retadora no quiso competir: la concursante hizo el lip sync en solitario y avanzó a la siguiente ronda."],
+        ["QUIT ", "La concursante eliminada se retiró del Smackdown sin hacer el lip sync."],
+        ["RUN ", "La concursante seguía en competencia y no participó en el Smackdown."],
+        ["SM:RTRN", "La concursante ganó la ronda final y volvió a la competencia. Entre paréntesis, victorias/lip syncs disputados."],
+        ["SM:OUT", "La concursante cayó en esa ronda del Smackdown y no volvió. Entre paréntesis, victorias/lip syncs disputados."],
         ["MISS CON", "La concursante fue Miss Simpatía."],
         ["GUEST", "La concursante fue invitada en la final."],
       ];
@@ -4737,6 +4781,7 @@ this.plan = this.makePlan();
       this.queens.forEach((q) => q.trackRecord.forEach((c) => {
         if (typeof c !== "string") return;
         used.add(c);
+        if (c.startsWith("SM:")) used.add(c.split(":").slice(0, 2).join(":"));
         const m = c.match(/^(.*?)(\+ADV|\+ELIM|\+BLOCKED)$/);
         if (c.startsWith("RTRN+")) used.add("RTRN+");
         if (m) { used.add(m[1]); used.add(m[2]); }
@@ -4745,7 +4790,7 @@ this.plan = this.makePlan();
       all.forEach(([label, text]) => {
         const hit = label.startsWith("+") || label === "RTRN+" ? used.has(label) : used.has(label) || (label === "ELIM" && used.has("ELIM"));
         if (!hit) return;
-        const style = CELL_STYLE[label === "RTRN+" ? "WIN" : label.startsWith("+") ? (label === "+ADV" ? "WIN" : "ELIMINATED") : label];
+        const style = label === "SM:RTRN" ? { bg: "orange" } : label === "SM:OUT" ? { bg: "purple" } : CELL_STYLE[label === "RTRN+" ? "WIN" : label.startsWith("+") ? (label === "+ADV" ? "WIN" : "ELIMINATED") : label];
         items.push({ color: (style && style.bg) || "white", text });
       });
       if (this.opts.tpOn) {
@@ -5596,6 +5641,12 @@ this.allianceTick(s);
     // TRACK RECORD
     // ======================================================================================
     cellFor(raw, queen, col) {
+      // Lipsync Smackdown (All Stars 6): casilla final con la ronda y la marca victorias/lip syncs, p. ej. "RTRN RONDA FINAL (1/1)".
+      if (typeof raw === "string" && raw.startsWith("SM:")) {
+        const [, kind, round, rec] = raw.split(":");
+        const rd = round === "FINAL" ? "RONDA FINAL" : `RONDA ${round}`;
+        return kind === "RTRN" ? { text: `RTRN\n${rd}\n(${rec})`, bg: "orange", fg: "#000", bold: true } : { text: `OUT\n${rd}\n(${rec})`, bg: "purple", fg: "#fff", bold: false };
+      }
       // Varios títulos en la misma casilla: texto apilado y un color por título (franjas de arriba abajo).
       if (typeof raw === "string" && raw.startsWith("T:")) {
         const sts = raw.slice(2).split("|").map((p) => CELL_STYLE[p] || { text: p });
