@@ -5908,7 +5908,8 @@ this.allianceTick(s);
       s.hr();
       whole.sort((a, b) => b.votes - a.votes);
       const top = Math.max(...whole.filter((q) => this.eliminated.includes(q)).map((q) => q.votes), 0);
-      const winners = whole.filter((q) => this.eliminated.includes(q) && q.votes === top);
+      // máximo dos ganadoras: si empatan tres o más, se quedan dos (el orden entre empatadas es aleatorio)
+      const winners = whole.filter((q) => this.eliminated.includes(q) && q.votes === top).slice(0, 2);
       const names = winners.map((q) => q.name);
       s.q(names, "aqua", winners.length > 1
         ? `Hay un empate: las ganadoras de Miss Simpatía de esta temporada son... ¡${list(names)}!`
