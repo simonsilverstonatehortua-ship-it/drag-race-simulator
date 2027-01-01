@@ -6632,10 +6632,10 @@ this.allianceTick(s);
         else s.q([winners[0].name], "royalblue", `${winners[0].name} gana «${label}» y pasa directa al lip sync final.`);
         through.push(...winners);
       };
-      round("Pasarela", ["runway"], cast, (guests.length ? `${list(guests.map((q) => q.name))} acompañan a las finalistas como invitadas. ` : "") + "Las finalistas desfilan por la pasarela. La ganadora va directa al lip sync final.");
+      round("Pasarela", ["runway", "makeup", "uniqueness", "talent"], cast, (guests.length ? `${list(guests.map((q) => q.name))} acompañan a las finalistas como invitadas. ` : "") + "Las finalistas desfilan por la pasarela. La ganadora va directa al lip sync final.");
       const rest = cast.filter((q) => !through.includes(q));
       through.forEach((q) => q.addTR("RUN "));
-      if (rest.length) round("Show", ["acting", "comedy", "dance", "lipsync"], rest, "Es la hora del show. La ganadora se gana el otro puesto en el lip sync final.");
+      if (rest.length) round("Show", ["dance", "lipsync", "singing", "verses", "charisma", "nerve", "talent"], rest, "Es la hora del show. La ganadora se gana el otro puesto en el lip sync final.");
       else this.extraColumn("Show", false);
 
       this.extraColumn("Finale", false);
