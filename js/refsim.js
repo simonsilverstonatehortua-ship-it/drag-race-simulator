@@ -256,6 +256,10 @@
     "MSCONL2R": { text: "MISS SIMPATÍA\n+\nPERDIÓ\nRONDA 2", bg: "#80D780", bold: true },
     "MSCONL3R": { text: "MISS SIMPATÍA\n+\nPERDIÓ\nRONDA 3", bg: "#80E880", bold: true },
     "GUEST": { text: "INVITADA", bg: "lightgrey" },
+    "SEMIELIM": { text: "ELIM", bg: "sienna", fg: "#fff", bold: true },
+    "3RDPLACE": { text: "3º\nLUGAR", bg: "#d0a170", fg: "#000", bold: true },
+    "4THPLACE": { text: "4º\nLUGAR", bg: "#795029", fg: "#fff", bold: true },
+    "LMQ": { text: "LMQ", bg: "aqua", fg: "#000", bold: true },
     "MISS CON": { text: "MISS SIMPATÍA", bg: "aqua", bold: true },
     "DISQ": { text: "DESCALIF.", bg: "black", fg: "white", bold: true },
     "DEPT": { text: "BAJA", bg: "plum", bold: true },
@@ -604,7 +608,8 @@ this.plan = this.makePlan();
         this.current = this.teamsFlat();
       }
       if (this.opts.lmd && !this.opts.teams && this.current.length > 4) this.semifinalLMD();
-      if (this.tw.has("REUNION_SMACKDOWN")) { this.reunionSmackdown(); this.reunion(); }
+      if (this.opts.lmd && !this.opts.teams && this.current.length <= 4) { if (this.tw.has("REUNION_SMACKDOWN")) this.reunionSmackdown(); this.lmdPlayed = true; this.diaDeMuertas(); }
+      else if (this.tw.has("REUNION_SMACKDOWN")) { this.reunionSmackdown(); this.reunion(); }
       else if (!this.tw.has("DISABLE_REUNION")) this.reunion();
       if (this.tw.has("FAME_GAMES") && !this.opts.teams) this.fameWinnerScreen();
       this.finale();
@@ -4779,6 +4784,27 @@ this.plan = this.makePlan();
         ["MISS CON", "La concursante fue Miss Simpatía."],
         ["GUEST", "La concursante fue invitada en la final."],
       ];
+      // Leyenda de La Más Draga (wiki): mismos colores con sus textos propios
+      const lmd = this.lmdPlayed ? {
+        "WINNER": "La concursante ganó La Más Draga.",
+        "RUNNER UP": "La concursante fue subcampeona.",
+        "3RDPLACE": "La concursante quedó en tercer lugar.",
+        "4THPLACE": "La concursante quedó en cuarto lugar.",
+        "WIN": "La concursante ganó el reto principal.",
+        " WIN": "La concursante fue una de las ganadoras del reto principal.",
+        "HIGH": "La concursante fue de las mejores, pero no ganó el reto principal.",
+        "LOW": "La concursante fue de las peores, pero no cayó en el bottom.",
+        "BTM2": "La concursante cayó en el bottom y ganó el lip sync por su vida.",
+        "ELIM": "La concursante cayó en el bottom, perdió el lip sync por su vida y fue eliminada.",
+        "SEMIELIM": "La concursante fue eliminada en la semifinal y no llegó a la final.",
+        "LMQ": "La concursante fue votada La Más Querida.",
+        "GUEST": "La concursante apareció como invitada, fuera de competencia.",
+        "RUN ": "La concursante apareció en el capítulo de Día de Muertas y seguía en competencia.",
+      } : null;
+      if (lmd) {
+        all.forEach((row) => { if (lmd[row[0]]) row[1] = lmd[row[0]]; });
+        Object.keys(lmd).forEach((k) => { if (!all.some((row) => row[0] === k)) all.push([k, lmd[k]]); });
+      }
       const used = new Set();
       this.queens.forEach((q) => q.trackRecord.forEach((c) => {
         if (typeof c !== "string") return;
@@ -6545,7 +6571,7 @@ this.allianceTick(s);
       r.q([saved.name], "green", `${saved.name}, shantay, te quedas. Eres la última finalista.`);
       this.setCell(saved, col, bottom.length > 2 ? "BTM3" : "BTM2"); saved.ppe += 1;
       gone.slice().reverse().forEach((q) => {
-        this.setCell(q, col, "ELIM"); q.unfavoritism += 5;
+        this.setCell(q, col, "SEMIELIM"); q.unfavoritism += 5;
         if (gone.length > 1) q.rankP = "rng:5-6";
         r.q([q.name], "red", `${q.name}, sashay away.`);
         this.exitLine(r, q);
@@ -6555,6 +6581,19 @@ this.allianceTick(s);
       this.trackRecordScreen(false);
     }
 
+    // Como en la wiki de La Más Draga: antes de la final hay un capítulo de Día de Muertas (las finalistas "RUN").
+    diaDeMuertas() {
+      const col = this.extraColumn("Día de Muertas");
+      const s = this.newScreen("Día de Muertas", "Ir a la final");
+      s.b("Las reinas vuelven para celebrar el Día de Muertas antes de la gran final.");
+      s.q(this.current.map((q) => q.name), "#D3FFB5", `${list(this.current.map((q) => q.name))} siguen en competencia.`);
+      this.current.forEach((q) => this.setCell(q, col, "RUN "));
+      const guests = this.eliminated.filter((q) => !q.queenDisqOrDept);
+      guests.forEach((q) => { q.titleCodes = []; this.setCell(q, col, "GUEST"); });
+      if (guests.length) s.q(guests.map((q) => q.name), "silver", "Las reinas eliminadas también desfilan como invitadas.");
+      this.titlesBlock(s);
+    }
+
     finaleLMD() {
       const cast = this.current.slice();
       const rounds = [
@@ -6562,43 +6601,52 @@ this.allianceTick(s);
         { label: "La + 360", keys: ["dance", "lipsync", "singing", "verses", "charisma", "nerve", "talent"] },
       ];
       const total = new Map(cast.map((q) => [q, 0]));
-      const first = this.episodeChallenges.length;
-      // las eliminadas: casillas vacías en los dos retos, antes de su casilla de invitada
-      this.eliminated.forEach((q) => {
-        while (q.trackRecord.length <= first) q.addTR("");
-        q.trackRecord.splice(first, 0, ...rounds.map(() => ""));
-      });
+      const col = this.extraColumn("Finale");
+      const guests = this.eliminated.filter((q) => !q.queenDisqOrDept);
+      guests.forEach((q) => this.setCell(q, col, "GUEST"));
       rounds.forEach((round) => {
-        this.extraColumn(round.label);
         const s = this.newScreen(`La gran final: «${round.label}»`, "Continuar");
         s.q(cast.map((q) => q.name));
         s.p(`Las ${cast.length} finalistas presentan su «${round.label}».`);
         const score = new Map(cast.map((q) => [q, this.lmdScore(q, round.keys)]));
         const order = cast.slice().sort((a, b) => score.get(b) - score.get(a));
         cast.forEach((q) => total.set(q, total.get(q) + score.get(q)));
-        order.forEach((q, i) => q.addTR(i === 0 ? "WIN" : i === order.length - 1 ? "LOW" : i === 1 ? "HIGH" : "SAFE"));
         s.q([order[0].name], "royalblue", `¡${order[0].name} arrasó en «${round.label}»!`);
         if (order.length > 2) s.q(order.slice(1, -1).map((q) => q.name), "lightblue", `${list(order.slice(1, -1).map((q) => q.name))} ${order.length > 3 ? "estuvieron" : "estuvo"} a muy buen nivel.`);
         if (order.length > 1) s.q([order[order.length - 1].name], "pink", `${order[order.length - 1].name} se quedó por detrás en este reto.`);
       });
-      const order = cast.slice().sort((a, b) => total.get(b) - total.get(a));
-      const [winner, ...losers] = order;
       const j = this.newScreen("Los minutos finales...", "Ver el track record");
+      // La Más Querida (la Miss Simpatía de La Más Draga): la votan las reinas entre las eliminadas, máximo dos
+      if (guests.length) {
+        guests.forEach((q) => { q.votes = 0; });
+        shuffle(cast.concat(guests)).forEach((q) => {
+          const options = guests.filter((e) => e !== q);
+          if (!options.length) return;
+          this.bestSister(q, options).votes++;
+        });
+        const top = Math.max(...guests.map((q) => q.votes));
+        const loved = shuffle(guests.filter((q) => q.votes === top)).slice(0, 2);
+        const names = loved.map((q) => q.name);
+        j.q(names, "aqua", `La Más Querida de esta temporada es... ¡${list(names)}!`);
+        loved.forEach((q) => { this.setCell(q, col, "LMQ"); q.minqdd = q.minqdd ? q.minqdd + "\n(La Más Querida)" : "(La Más Querida)"; });
+        this.missCongName = names.join(" y ");
+        j.hr();
+      }
+      const [winner, ...losers] = cast.slice().sort((a, b) => total.get(b) - total.get(a));
       j.b("Chicas, he tomado mi decisión. La Más Draga es...");
       j.hr();
       j.q([winner.name], "yellow", `¡¡${winner.name}!!`);
       this.winSpeech(j, [winner]);
-      winner.addTR(winner.mxcon ? "MSCONWIN" : "WINNER");
-      losers.slice().reverse().forEach((q) => {
-        q.addTR(q === losers[0] ? (q.mxcon ? "MSCONRUNUP" : "RUNNER UP") : (q.mxcon ? "MSCONELIMINATED" : "ELIMINATED"));
-        if (q === losers[0]) q.rankP = 2;
-        this.eliminated.unshift(q);
-      });
+      this.setCell(winner, col, "WINNER");
+      const codes = ["RUNNER UP", "3RDPLACE", "4THPLACE"];
+      losers.forEach((q, i) => this.setCell(q, col, codes[i] || "ELIMINATED"));
+      if (losers[0]) losers[0].rankP = 2;
+      losers.slice().reverse().forEach((q) => this.eliminated.unshift(q));
       this.current = [winner];
       this.winnerName = winner.name;
-      this.runnerUpName = losers[0].name;
-      this.episodeChallenges.push("Finale");
+      this.runnerUpName = losers[0] ? losers[0].name : winner.name;
     }
+
 
     // ======================================================================================
     // FINAL DE 3 COLUMNAS: columna de reunión y un solo capítulo con tres columnas (pasarela, show y
