@@ -5721,6 +5721,9 @@ this.allianceTick(s);
       const mkRow = (queen, rankHtml) => {
         const cells = [];
         for (let i = 0; i < columns.length; i++) cells.push(this.cellFor(queen.trackRecord[i] !== undefined ? queen.trackRecord[i] : "", queen, i));
+        // Final de 3 columnas: la invitada ocupa de una vez las tres columnas del capítulo final
+        const g = this.epGroup;
+        if (g && queen.trackRecord[g.start] === "GUEST" && !queen.trackRecord[g.start + 1] && !queen.trackRecord[g.start + 2] && cells.length >= g.start + g.span) cells.splice(g.start, g.span, Object.assign({}, cells[g.start], { span: g.span }));
         if (queen.ogPlace) rankHtml += `\n(Orig. ${ordinal(queen.ogPlace)})`;
         const row = { name: queen.name, claimedBy: queen.claimedBy || "", rank: rankHtml, cells, ppe: queen.episodesOn ? (queen.ppe / queen.episodesOn * 2).toFixed(2) : "0.00" };
         if (this.tp && queen.tpTeam) { row.bracket = queen.tpTeam; row.bracketColor = this.tp.colors[queen.tpTeam - 1]; row.bracketLabel = `(${this.tp.names[queen.tpTeam - 1]})`; }
@@ -6609,6 +6612,9 @@ this.allianceTick(s);
       }
       const first = this.episodeChallenges.length;
       this.eliminated.forEach((q) => { while (q.trackRecord.length < first) q.addTR(""); });
+      // las eliminadas también están en el capítulo final, como invitadas
+      const guests = this.eliminated.filter((q) => !q.queenDisqOrDept);
+      guests.forEach((q) => this.setCell(q, first, "GUEST"));
       this.epGroup = { start: first, span: 3 };
       this.episode++;
       const through = [];
@@ -6626,10 +6632,10 @@ this.allianceTick(s);
         else s.q([winners[0].name], "royalblue", `${winners[0].name} gana «${label}» y pasa directa al lip sync final.`);
         through.push(...winners);
       };
-      round("Pasarela", ["runway", "makeup", "uniqueness"], cast, "Las finalistas desfilan por la pasarela. La ganadora va directa al lip sync final.");
+      round("Pasarela", ["runway"], cast, (guests.length ? `${list(guests.map((q) => q.name))} acompañan a las finalistas como invitadas. ` : "") + "Las finalistas desfilan por la pasarela. La ganadora va directa al lip sync final.");
       const rest = cast.filter((q) => !through.includes(q));
       through.forEach((q) => q.addTR("RUN "));
-      if (rest.length) round("Show", ["dance", "singing", "charisma", "talent"], rest, "Es la hora del show. La ganadora se gana el otro puesto en el lip sync final.");
+      if (rest.length) round("Show", ["acting", "comedy", "dance", "lipsync"], rest, "Es la hora del show. La ganadora se gana el otro puesto en el lip sync final.");
       else this.extraColumn("Show", false);
 
       this.extraColumn("Finale", false);

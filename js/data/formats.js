@@ -128,7 +128,7 @@ const DEFAULT_FORMATS = [
   { id: "FINALE_LMD", group: "finale", label: "Estilo LMD", custom: false,
     description: "Estilo La Más Draga: seis reinas llegan a la semifinal y dos son eliminadas; las cuatro finalistas hacen dos retos, «Lo que + amo de México» (pasarela, maquillaje, originalidad y talento) y «La + 360» (baile, lip sync, canto, verso, carisma, nervio y talento)." },
   { id: "FINALE_3COLS", group: "finale", label: "Final de 3 columnas", custom: false,
-    description: "Reunión y después una final de un solo capítulo con cuatro reinas y tres columnas: pasarela, show y lip sync final. Quien gana la pasarela o el show (a veces hay doble victoria) pasa al lip sync; las demás quedan eliminadas." },
+    description: "Reunión y después una final de un solo capítulo con cuatro reinas y tres columnas: pasarela (stat de pasarela), show (actuación, comedia, baile y lip sync) y lip sync final; las eliminadas asisten como invitadas. Quien gana la pasarela o el show (a veces hay doble victoria) pasa al lip sync; las demás quedan eliminadas." },
   { id: "FINALE_RANDOM", group: "finale", label: "Final al azar (Random Finale)", custom: false,
     description: "El final se sortea al azar entre todos los formatos de final copiados del simulador de esopare." },
   { id: "FINALE_TOP6_AS11", group: "finale", label: "Top 6 All Stars 11", custom: false,

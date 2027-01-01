@@ -1224,6 +1224,7 @@ function refTrackRecord(block) {
       if (cell.immune) style += `box-shadow:inset 0 0 0 3px ${IMMUNITY_BORDER_COLOR};`;
       if (cell.border) style += `border:${cell.border};box-sizing:border-box;`;
       const td = el("td", { class: "placement", style });
+      if (cell.span) td.colSpan = cell.span;
       refTextWithBreaks(td, cell.text);
       if (cell.sub) {
         td.appendChild(document.createElement("br"));
