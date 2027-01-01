@@ -125,6 +125,8 @@ const DEFAULT_FORMATS = [
     description: "Rate-A-Queen entre las ocho finalistas y cuadro de eliminatorias solo de lip syncs (cuartos, semifinales y final)." },
   { id: "FINALE_TOP8_WILDCARD", group: "finale", label: "Top 8 Lip-Sync For The Crown (Wildcard)", custom: false,
     description: "Siete finalistas y una eliminada al azar regresa como comodín; Rate-A-Queen y cuadro de lip syncs." },
+  { id: "FINALE_LMD", group: "finale", label: "Estilo LMD", custom: false,
+    description: "Estilo La Más Draga: seis reinas llegan a la semifinal y dos son eliminadas; las cuatro finalistas hacen dos retos, «Lo que + amo de México» (pasarela, maquillaje, originalidad y talento) y «La + 360» (baile, lip sync, canto, verso, carisma, nervio y talento)." },
   { id: "FINALE_RANDOM", group: "finale", label: "Final al azar (Random Finale)", custom: false,
     description: "El final se sortea al azar entre todos los formatos de final copiados del simulador de esopare." },
   { id: "FINALE_TOP6_AS11", group: "finale", label: "Top 6 All Stars 11", custom: false,
