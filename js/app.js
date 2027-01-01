@@ -1167,7 +1167,13 @@ function refTrackRecord(block) {
   const thead = el("thead");
   const head = el("tr");
   ["Rank", "Concursante", "Foto"].forEach((t) => head.appendChild(el("th", { text: t, rowspan: "2" })));
-  block.columns.forEach((_, i) => head.appendChild(el("th", { text: `Ep. ${i + 1}` })));
+  const group = block.epGroup && block.columns.length > block.epGroup.start ? block.epGroup : null;
+  block.columns.forEach((_, i) => {
+    if (group && i > group.start && i < group.start + group.span) return;
+    const props = { text: `Ep. ${i + 1}` };
+    if (group && i === group.start) props.colspan = String(Math.min(group.span, block.columns.length - i));
+    head.appendChild(el("th", props));
+  });
   if (block.mvq) head.appendChild(el("th", { text: "MVQ\n(pts)", rowspan: "2", class: "ppeTR" }));
   head.appendChild(el("th", { text: "PPE\n(/10)", rowspan: "2", class: "ppeTR" }));
   thead.appendChild(head);

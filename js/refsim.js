@@ -4773,7 +4773,7 @@ this.plan = this.makePlan();
         ["LOSS", "La concursante eliminada perdió el lip sync de una ronda del Smackdown."],
         ["SOLO", "La retadora no quiso competir: la concursante hizo el lip sync en solitario y avanzó a la siguiente ronda."],
         ["QUIT ", "La concursante eliminada se retiró del Smackdown sin hacer el lip sync."],
-        ["RUN ", "La concursante seguía en competencia y no participó en el Smackdown."],
+        ["RUN ", "La concursante seguía en competencia, pero no participó en ese reto."],
         ["SM:RTRN", "La concursante ganó la ronda final y volvió a la competencia. Entre paréntesis, victorias/lip syncs disputados."],
         ["SM:OUT", "La concursante cayó en esa ronda del Smackdown y no volvió. Entre paréntesis, victorias/lip syncs disputados."],
         ["MISS CON", "La concursante fue Miss Simpatía."],
@@ -5765,7 +5765,7 @@ this.allianceTick(s);
         if (q.minqdd) rank += "\n" + q.minqdd;
         rows.push(mkRow(q, rank));
       });
-      return { t: "tr", columns, rows, mvq };
+      return { t: "tr", columns, rows, mvq, epGroup: this.epGroup };
     }
 
     trackRecordScreen(finale) {
@@ -6597,7 +6597,80 @@ this.allianceTick(s);
       this.episodeChallenges.push("Finale");
     }
 
+    // ======================================================================================
+    // FINAL DE 3 COLUMNAS: columna de reunión y un solo capítulo con tres columnas (pasarela, show y
+    // lip sync final). Quien gana la pasarela o el show pasa al lip sync; las demás quedan eliminadas.
+    // ======================================================================================
+    finaleThreeColumns() {
+      const cast = this.current.slice();
+      if (!this.tw.has("DISABLE_REUNION") || this.tw.has("REUNION_SMACKDOWN")) {
+        const w = this.extraColumn("Reunión");
+        cast.forEach((q) => this.setCell(q, w, "RUN "));
+      }
+      const first = this.episodeChallenges.length;
+      this.eliminated.forEach((q) => { while (q.trackRecord.length < first) q.addTR(""); });
+      this.epGroup = { start: first, span: 3 };
+      this.episode++;
+      const through = [];
+      const round = (label, keys, pool, intro) => {
+        this.extraColumn(label, false);
+        const s = this.newScreen(`La gran final: ${label.toLowerCase()}`, "Continuar");
+        s.q(pool.map((q) => q.name));
+        s.p(intro);
+        const score = new Map(pool.map((q) => [q, this.lmdScore(q, keys)]));
+        const order = pool.slice().sort((a, b) => score.get(b) - score.get(a));
+        const double = order.length > 1 && score.get(order[0]) - score.get(order[1]) < 1 && rnd(1, 100) <= 25;
+        const winners = order.slice(0, double ? 2 : 1);
+        order.forEach((q, i) => q.addTR(winners.includes(q) ? "WIN" : i === winners.length ? "HIGH" : "SAFE"));
+        if (double) s.q(winners.map((q) => q.name), "darkblue", `¡Doble victoria! ${list(winners.map((q) => q.name))} pasan directas al lip sync final.`);
+        else s.q([winners[0].name], "royalblue", `${winners[0].name} gana «${label}» y pasa directa al lip sync final.`);
+        through.push(...winners);
+      };
+      round("Pasarela", ["runway", "makeup", "uniqueness"], cast, "Las finalistas desfilan por la pasarela. La ganadora va directa al lip sync final.");
+      const rest = cast.filter((q) => !through.includes(q));
+      through.forEach((q) => q.addTR("RUN "));
+      if (rest.length) round("Show", ["dance", "singing", "charisma", "talent"], rest, "Es la hora del show. La ganadora se gana el otro puesto en el lip sync final.");
+      else this.extraColumn("Show", false);
+
+      this.extraColumn("Finale", false);
+      const out = cast.filter((q) => !through.includes(q));
+      const s = this.newScreen("El lip sync final", "Ver a la ganadora");
+      if (out.length) {
+        s.q(out.map((q) => q.name), "sienna", `${list(out.map((q) => q.name))}, lo siento, pero no habéis ganado ningún reto. Sashay away.`);
+        out.forEach((q) => this.exitLine(s, q));
+        s.hr();
+      }
+      s.q(through.map((q) => q.name), "silver", `${list(through.map((q) => q.name))}, es la hora de que hagáis lip sync... ¡por la corona!`);
+      through.forEach((q) => q.getASLipsync());
+      const song = this.pickSong(s);
+      this.lipsyncEvent(s, through);
+      const total = new Map(through.map((q) => [q, q.lipsyncScore + (q.favoritism - q.unfavoritism) / 20 + rnd(0, 9) / 10]));
+      const order = through.slice().sort((a, b) => total.get(b) - total.get(a));
+      const [winner, ...losers] = order;
+      this.addSong([winner], losers, song);
+      const j = this.newScreen("El fin.", "Ver el track record");
+      j.b("Chicas, he tomado mi decisión. La próxima Superestrella Drag es...");
+      j.hr();
+      j.q([winner.name], "yellow", `¡¡${winner.name}!!`);
+      this.winSpeech(j, [winner]);
+      winner.addTR(winner.mxcon ? "MSCONWIN" : "WINNER");
+      out.forEach((q) => {
+        q.addTR(q.mxcon ? "MSCONELIMINATED" : "ELIMINATED");
+        if (out.length > 1) q.rankP = `rng:${losers.length + 2}-${cast.length}`;
+        this.eliminated.unshift(q);
+      });
+      losers.slice().reverse().forEach((q) => {
+        q.addTR(q.mxcon ? "MSCONRUNUP" : "RUNNER UP");
+        q.rankP = losers.length === 1 ? 2 : losers.length === 2 ? 23 : 234;
+        this.eliminated.unshift(q);
+      });
+      this.current = [winner];
+      this.winnerName = winner.name;
+      this.runnerUpName = losers[0] ? losers[0].name : winner.name;
+    }
+
     finale() {
+      if (this.opts.cols3 && !this.opts.teams && this.current.length >= 3) return this.finaleThreeColumns();
       if (this.opts.lmd && !this.opts.teams && this.current.length >= 2 && this.current.length <= 4) return this.finaleLMD();
       if (this.opts.teams) return this.finaleTeamSeason();
       if ((this.opts.top8lftc && this.current.length === 8) || (this.opts.top8return && this.current.length === 7)) return this.finaleTop8LFTC();
@@ -6797,7 +6870,7 @@ this.allianceTick(s);
   // ======================================================================================
   // API
   // ======================================================================================
-  const FINALE_SIZE = { FINALE_TOP2: 2, FINALE_TOP3: 3, FINALE_TOP4: 4, FINALE_TOP5: 5, FINALE_TEAMS: 4, FINALE_LIPSYNC_CROWN: 4, FINALE_LIPSYNC_FINALE: 4, FINALE_JURY_VOTE: 4, FINALE_JURY_TOP5: 5, FINALE_TOP6_AS11: 6, FINALE_TOP8: 8, FINALE_TOP8_LFTC: 8, FINALE_TOP8_WILDCARD: 7, FINALE_LMD: 6 };
+  const FINALE_SIZE = { FINALE_TOP2: 2, FINALE_TOP3: 3, FINALE_TOP4: 4, FINALE_TOP5: 5, FINALE_TEAMS: 4, FINALE_LIPSYNC_CROWN: 4, FINALE_LIPSYNC_FINALE: 4, FINALE_JURY_VOTE: 4, FINALE_JURY_TOP5: 5, FINALE_TOP6_AS11: 6, FINALE_TOP8: 8, FINALE_TOP8_LFTC: 8, FINALE_TOP8_WILDCARD: 7, FINALE_LMD: 6, FINALE_3COLS: 4 };
   // [id, mínimo de reinas, nombre] de los estrenos que puede sortear "Estreno al azar".
   // Formato de temporada al azar: [id, mínimo de reinas, etiqueta]; "Por equipos" necesita un número par.
   const RANDOM_SEASONS = [
@@ -6824,12 +6897,12 @@ this.allianceTick(s);
   const TOUR_COLORS = ["#FE5007", "#EA00B7", "#8203D0", "#0AA5FF", "#00A86B", "#FFB400", "#E63946", "#2A9D8F"];
   const RANDOM_FINALES = ["FINALE_TOP5", "FINALE_TOP4", "FINALE_TOP3", "FINALE_TEAMS", "FINALE_LIPSYNC_CROWN",
     "FINALE_LIPSYNC_FINALE", "FINALE_JURY_VOTE", "FINALE_TOP2", "FINALE_TOP8", "FINALE_TOP8_LFTC", "FINALE_JURY_TOP5",
-    "FINALE_TOP8_WILDCARD", "FINALE_TOP6_AS11", "FINALE_LMD"];
+    "FINALE_TOP8_WILDCARD", "FINALE_TOP6_AS11", "FINALE_LMD", "FINALE_3COLS"];
   const FINALE_NAME = {
     FINALE_TOP2: "Top 2", FINALE_TOP3: "Top 3", FINALE_TOP4: "Top 4", FINALE_TOP5: "Top 5",
     FINALE_TEAMS: "Teams Finale", FINALE_LIPSYNC_CROWN: "Lip-Sync For The Crown", FINALE_LIPSYNC_FINALE: "Lip Sync for the Finale",
     FINALE_JURY_VOTE: "Jury Vote (Top 4)", FINALE_JURY_TOP5: "Top 5 Jury Vote", FINALE_TOP6_AS11: "Top 6 All Stars 11",
-    FINALE_TOP8: "Top 8", FINALE_TOP8_LFTC: "Top 8 Lip-Sync For The Crown", FINALE_TOP8_WILDCARD: "Top 8 Lip-Sync For The Crown (Wildcard)", FINALE_LMD: "Estilo LMD",
+    FINALE_TOP8: "Top 8", FINALE_TOP8_LFTC: "Top 8 Lip-Sync For The Crown", FINALE_TOP8_WILDCARD: "Top 8 Lip-Sync For The Crown (Wildcard)", FINALE_LMD: "Estilo LMD", FINALE_3COLS: "Final de 3 columnas",
   };
   const LEVEL_VALUE = { "se llevan de maravilla": 10, "se llevan muy bien": 5, "se llevan bien": 3, "normal": 0, "se llevan mal": -5, "se llevan fatal": -10 };
 
@@ -6956,6 +7029,7 @@ this.allianceTick(s);
       lftc: finale === "FINALE_LIPSYNC_CROWN",
       canFinale: finale === "FINALE_LIPSYNC_FINALE",
       lmd: finale === "FINALE_LMD",
+      cols3: finale === "FINALE_3COLS",
       top6: finale === "FINALE_TOP6_AS11",
       top8: finale === "FINALE_TOP8",
       top8lftc: finale === "FINALE_TOP8_LFTC",
