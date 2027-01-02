@@ -126,7 +126,7 @@ const DEFAULT_FORMATS = [
   { id: "FINALE_TOP8_WILDCARD", group: "finale", label: "Top 8 Lip-Sync For The Crown (Wildcard)", custom: false,
     description: "Siete finalistas y una eliminada al azar regresa como comodín; Rate-A-Queen y cuadro de lip syncs." },
   { id: "FINALE_LMD", group: "finale", label: "Estilo LMD", custom: false,
-    description: "Estilo La Más Draga: seis reinas llegan a la semifinal y dos son eliminadas; después hay un capítulo de Día de Muertas y en la final las cuatro finalistas hacen dos retos, «Lo que + amo de México» (pasarela, maquillaje, originalidad y talento) y «La + 360» (baile, lip sync, canto, verso, carisma, nervio y talento)." },
+    description: "Estilo La Más Draga: seis reinas llegan a la semifinal (al azar, una de las cinco de las temporadas 3 a 7) y dos son eliminadas; después hay un capítulo de Día de Muertas y en la final las cuatro finalistas hacen dos retos, «Lo que + amo de México» (pasarela, maquillaje, originalidad y talento) y «La + 360» (baile, lip sync, canto, verso, carisma, nervio y talento)." },
   { id: "FINALE_3COLS", group: "finale", label: "Final de 3 columnas", custom: false,
     description: "Reunión y después una final de un solo capítulo con cuatro reinas y tres columnas: pasarela (pasarela, maquillaje, originalidad y talento), show (baile, lip sync, canto, verso, carisma, nervio y talento) y lip sync final; las eliminadas asisten como invitadas. Quien gana la pasarela o el show (a veces hay doble victoria) pasa al lip sync; las demás quedan eliminadas." },
   { id: "FINALE_RANDOM", group: "finale", label: "Final al azar (Random Finale)", custom: false,

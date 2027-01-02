@@ -4796,6 +4796,8 @@ this.plan = this.makePlan();
         "LOW": "La concursante fue de las peores, pero no cayó en el bottom.",
         "BTM2": "La concursante cayó en el bottom y ganó el lip sync por su vida.",
         "ELIM": "La concursante cayó en el bottom, perdió el lip sync por su vida y fue eliminada.",
+        "BTM3": "La concursante estuvo entre las tres peores y se salvó en el lip sync.",
+        "BTM4": "La concursante estuvo entre las cuatro peores y ganó su duelo de lip sync.",
         "SEMIELIM": "La concursante fue eliminada en la semifinal y no llegó a la final.",
         "LMQ": "La concursante fue votada La Más Querida.",
         "GUEST": "La concursante apareció como invitada, fuera de competencia.",
@@ -6547,29 +6549,72 @@ this.allianceTick(s);
       return keys.reduce((a, k) => a + q.st[k], 0) / keys.length + rnd(-35, 35) / 10 + (q.favoritism - q.unfavoritism) / 25;
     }
 
+    // La semifinal cambia en cada temporada de La Más Draga (wiki, T3 a T7): se sortea una de las cinco.
+    //  triple: las 3 peores hacen un lip sync, se salva una y se van dos (T3)
+    //  duelos4: las 4 peores se baten en dos duelos y se van las perdedoras (T4)
+    //  puntos: tres duelos y se van las dos con menor puntuación total (T5)
+    //  duelos6: tres duelos; la pareja de la ganadora pasa entera y se van las perdedoras de los otros dos (T6 y T7)
     semifinalLMD() {
+      const variants = [
+        { season: 3, theme: "La Más Antojable", rule: "triple", keys: ["acting", "comedy", "improv", "design"], reto: "Escribid, dirigid y grabad un infomercial sobre un platillo típico mexicano, con un atuendo inspirado en él." },
+        { season: 4, theme: "La Más Imperial", rule: "duelos4", keys: ["dance", "runway"], reto: "Bailad un vals en pareja y un solo de danza contemporánea, con un reveal del look imperial a uno de lencería." },
+        { season: 5, theme: "La Más Monja Coronada", rule: "puntos", keys: ["design", "runway"], reto: "Presentad un look inspirado en los retratos de monjas coronadas que se revele en un look demoníaco." },
+        { season: 6, theme: "La Más Galardonada", rule: "duelos6", keys: ["acting", "dance", "lipsync"], reto: "Grabad un videoclip." },
+        { season: 7, theme: "La Más Mexamalista", rule: "duelos6", keys: ["dance", "charisma", "talent"], reto: "«Feminosas de Colores»: por equipos, presentad una coreografía de danza folclórica mexicana." },
+      ];
+      const v = variants[rnd(0, variants.length - 1)];
       const cast = this.current.slice();
       const out = cast.length - 4;
+      // con cinco reinas solo hay que eliminar a una: duelo entre las dos peores
+      const rule = cast.length === 6 ? v.rule : "triple";
       const col = this.extraColumn("Semifinal");
-      const s = this.newScreen("¡La semifinal!", "Ver el resultado");
+      const s = this.newScreen(`La semifinal: ${v.theme}`, "Ver el resultado");
+      s.p(`Semifinal al estilo de la temporada ${v.season} de La Más Draga.`);
       s.b(`Solo cuatro pasarán a la gran final. Esta noche ${out === 1 ? "una de vosotras se irá" : "dos de vosotras se irán"} a casa.`);
-      const score = new Map(cast.map((q) => [q, this.lmdScore(q, ["acting", "comedy", "dance", "runway", "charisma", "talent"])]));
-      cast.sort((a, b) => score.get(b) - score.get(a));
-      const top = cast.slice(0, cast.length - out - 1), bottom = cast.slice(cast.length - out - 1);
-      s.q([top[0].name], "royalblue", `${top[0].name}, condragulations, ¡has ganado la semifinal y pasas a la final!`);
-      this.setCell(top[0], col, "WIN"); top[0].favoritism += 3; top[0].ppe += 5;
-      top.slice(1).forEach((q) => { this.setCell(q, col, "HIGH"); q.ppe += 4; });
-      if (top.length > 1) s.q(top.slice(1).map((q) => q.name), "lightblue", `${list(top.slice(1).map((q) => q.name))}, también estáis en la final.`);
-      s.q(bottom.map((q) => q.name), "tomato", `${list(bottom.map((q) => q.name))}, estáis en peligro. Haréis lip sync por el último puesto en la final.`);
-      bottom.forEach((q) => q.getASLipsync());
-      const song = this.pickSong(s);
-      this.lipsyncEvent(s, bottom);
-      bottom.sort((a, b) => b.lipsyncScore - a.lipsyncScore);
-      const saved = bottom[0], gone = bottom.slice(1);
-      this.addSong([saved], gone, song);
+      s.p(`Reto: ${v.reto}`);
+      const score = new Map(cast.map((q) => [q, this.lmdScore(q, v.keys)]));
+      const order = cast.slice().sort((a, b) => score.get(b) - score.get(a));
+      const winner = order[0];
+      s.q([winner.name], "royalblue", `${winner.name}, condragulations, ¡has ganado el reto de la semifinal!`);
+
+      const cells = new Map([[winner, "WIN"]]);
+      const lip = new Map();
+      const duel = (group) => {
+        group.forEach((q) => { q.getASLipsync(); lip.set(q, q.lipsyncScore); });
+        s.hr();
+        s.q(group.map((q) => q.name), "tomato", `${list(group.map((q) => q.name))}, haced lip sync.`);
+        const song = this.pickSong(s);
+        this.lipsyncEvent(s, group);
+        const ranked = group.slice().sort((a, b) => lip.get(b) - lip.get(a));
+        this.addSong([ranked[0]], ranked.slice(1), song);
+        return ranked;
+      };
+      let gone = [];
+      if (rule === "triple") {
+        const bottom = order.slice(order.length - out - 1);
+        const ranked = duel(bottom);
+        gone = ranked.slice(1);
+        cells.set(ranked[0], bottom.length > 2 ? "BTM3" : "BTM2");
+        order.slice(1, order.length - out - 1).forEach((q) => cells.set(q, "HIGH"));
+      } else if (rule === "duelos4") {
+        const [a, b, c, d] = shuffle(order.slice(2));
+        cells.set(order[1], "HIGH");
+        [[a, b], [c, d]].forEach((pair) => { const ranked = duel(pair); cells.set(ranked[0], "BTM4"); gone.push(ranked[1]); });
+      } else {
+        order.slice(1).forEach((q, i) => cells.set(q, i < 2 ? "HIGH" : i === 2 ? "SAFE" : "LOW"));
+        const rest = shuffle(order.slice(1));
+        const pairs = [[winner, rest[0]], [rest[1], rest[2]], [rest[3], rest[4]]];
+        const ranked = pairs.map((pair) => duel(pair));
+        if (rule === "duelos6") gone = [ranked[1][1], ranked[2][1]];
+        else gone = order.slice(1).sort((a, b) => (score.get(a) + lip.get(a) * 0.4) - (score.get(b) + lip.get(b) * 0.4)).slice(0, 2);
+      }
+      // quien se va, peor puntuada primero
+      gone.sort((a, b) => score.get(b) - score.get(a));
       const r = this.newScreen("He tomado mi decisión...", "Continuar");
-      r.q([saved.name], "green", `${saved.name}, shantay, te quedas. Eres la última finalista.`);
-      this.setCell(saved, col, bottom.length > 2 ? "BTM3" : "BTM2"); saved.ppe += 1;
+      const pass = cast.filter((q) => !gone.includes(q));
+      r.q(pass.map((q) => q.name), "green", `${list(pass.map((q) => q.name))}, ¡estáis en la gran final!`);
+      pass.forEach((q) => { this.setCell(q, col, cells.get(q) || "HIGH"); q.ppe += q === winner ? 5 : 3; });
+      winner.favoritism += 3;
       gone.slice().reverse().forEach((q) => {
         this.setCell(q, col, "SEMIELIM"); q.unfavoritism += 5;
         if (gone.length > 1) q.rankP = "rng:5-6";
